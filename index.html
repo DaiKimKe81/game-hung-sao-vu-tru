@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Hứng Sao Vũ Trụ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #1b2735 0%, #090a0f 100%);
+      color: #ffffff; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; min-height: 100vh; overflow: hidden;
+    }
+    h1 { margin-bottom: 8px; font-size: 26px; color: #ffd700; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+    #scoreboard { font-size: 18px; margin-bottom: 12px; display: flex; gap: 24px; }
+    canvas {
+      background: rgba(255, 255, 255, 0.04); border: 2px solid #38bdf8;
+      border-radius: 12px; box-shadow: 0 0 25px rgba(56, 189, 248, 0.25);
+      max-width: 95vw; touch-action: none;
+    }
+    #hint { margin-top: 10px; font-size: 14px; color: #94a3b8; text-align: center; }
+    button {
+      margin-top: 12px; padding: 10px 24px; font-size: 16px; font-weight: bold;
+      background: #38bdf8; color: #090a0f; border: none; border-radius: 8px;
+      cursor: pointer; display: none;
+    }
+    button:hover { background: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <h1>🚀 HỨNG SAO VŨ TRỤ</h1>
+  <div id="scoreboard">
+    <span>Điểm: <strong id="score">0</strong></span>
+    <span>Kỷ lục: <strong id="best">0</strong></span>
+  </div>
+  <canvas id="gameCanvas" width="420" height="560"></canvas>
+  <button id="restartBtn" onclick="startGame()">Chơi Lại</button>
+  <div id="hint">Di chuyển chuột hoặc chạm ngón tay để điều khiển phi thuyền.<br>Hứng ⭐ (+10 điểm), tránh ☄️!</div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const restartBtn = document.getElementById("restartBtn");
+
+    let player, items, score, bestScore = 0, gameOver, frameCount;
+
+    function startGame() {
+      player = { x: canvas.width / 2 - 22, y: canvas.height - 65, w: 44, h: 44 };
+      items = []; score = 0; gameOver = false; frameCount = 0;
+      scoreEl.textContent = score;
+      restartBtn.style.display = "none";
+      requestAnimationFrame(update);
+    }
+
+    function movePlayer(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      let targetX = (clientX - rect.left) * scaleX - player.w / 2;
+      player.x = Math.max(0, Math.min(canvas.width - player.w, targetX));
+    }
+
+    canvas.addEventListener("mousemove", (e) => movePlayer(e.clientX));
+    canvas.addEventListener("touchmove", (e) => { e.preventDefault(); movePlayer(e.touches[0].clientX); }, { passive: false });
+
+    function spawnItem() {
+      const isStar = Math.random() < 0.65;
+      items.push({
+        x: Math.random() * (canvas.width - 30), y: -30, size: 28,
+        speed: 3 + Math.min(5, score / 80) + Math.random() * 2,
+        type: isStar ? "star" : "rock"
+      });
+    }
+
+    function update() {
+      if (gameOver) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      frameCount++;
+      if (frameCount % 32 === 0) spawnItem();
+
+      ctx.font = "38px Arial";
+      ctx.fillText("🚀", player.x, player.y + 36);
+
+      for (let i = items.length - 1; i >= 0; i--) {
+        let it = items[i];
+        it.y += it.speed;
+        ctx.font = "28px Arial";
+        ctx.fillText(it.type === "star" ? "⭐" : "☄️", it.x, it.y + 24);
+
+        if (it.x < player.x + player.w - 8 && it.x + it.size > player.x + 8 &&
+            it.y < player.y + player.h - 8 && it.y + it.size > player.y + 8) {
+          if (it.type === "star") {
+            score += 10; scoreEl.textContent = score;
+            if (score > bestScore) { bestScore = score; bestEl.textContent = bestScore; }
+            items.splice(i, 1);
+          } else {
+            gameOver = true;
+            ctx.fillStyle = "rgba(0,0,0,0.72)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#ff5252"; ctx.font = "bold 32px Arial"; ctx.textAlign = "center";
+            ctx.fillText("THUA RỒI!", canvas.width / 2, canvas.height / 2 - 15);
+            ctx.fillStyle = "#ffffff"; ctx.font = "20px Arial";
+            ctx.fillText("Điểm của bạn: " + score, canvas.width / 2, canvas.height / 2 + 25);
+            ctx.textAlign = "start";
+            restartBtn.style.display = "inline-block";
+          }
+        } else if (it.y > canvas.height) {
+          items.splice(i, 1);
+        }
+      }
+      if (!gameOver) requestAnimationFrame(update);
+    }
+    startGame();
+  </script>
+</body>
+</html>
